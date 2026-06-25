@@ -1,0 +1,9 @@
+.pio/
+.vscode/
+*.bin
+__pycache__/
+*.pyc
+
+# Local design/process docs (may reference private hosts/handles) — keep off the
+# public repo; they live on the author's machine only.
+openspec/
