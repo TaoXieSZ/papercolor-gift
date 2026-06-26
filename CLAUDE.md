@@ -31,14 +31,30 @@ tools/preview/      smao6.png (the approved avatar preview)
 
 Build/flash: `pio run -e papercolor -t upload --upload-port /dev/cu.usbmodemXXXX`
 
-## Config (env vars read by the daemon)
+## Setup / config
+
+End-user setup is in **`SETUP.md`**; the one-command path is
+`./tools/install-daemon.sh` (makes a venv, generates + loads the launchd agent).
+Config is env vars read by the daemon (the installer bakes them into the agent's
+`EnvironmentVariables` — never in the repo):
 
 - `PC_GH_USER` — public GitHub username for page ②README (default a sample handle)
 - `PC_GH_RBX_HOST` + `PC_GH_RBX_USER` — set BOTH to enable page ③ (an enterprise
   GitHub host + username). Unset → page ③ is simply not pushed. The enterprise
   fetch uses the daemon Mac's own `gh` auth; **no token is stored on the device**.
-- These belong in the local launchd plist's `EnvironmentVariables`, never in the
-  repo.
+
+## Common changes (where to edit)
+
+- **Different avatar** → `python3 tools/gen_smao.py <image>` → reflash. The art is
+  baked in `src/smao_img.h`; never hand-edit that file.
+- **Which README** → `PC_GH_USER` / `PC_GH_RBX_*` (re-run the installer).
+- **Refresh interval** → `README_EVERY` in `tools/push_pages.py`.
+- **Greeting under the avatar** → `renderSmao()` in `src/main.cpp` (a `drawString`
+  after `drawPng`) → reflash.
+- **Markdown the renderer handles** → `renderReadme()` in `src/main.cpp` (the
+  `RKind` switch). Text munging belongs on the Mac (`_clean_md` in the daemon),
+  layout on the device.
+- After any `src/` change: `pio run` to verify → reflash → restart the daemon.
 
 ## Hard-won gotchas (don't relearn these)
 

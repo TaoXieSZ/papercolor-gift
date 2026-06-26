@@ -1,0 +1,5 @@
+# Python deps for the Mac-side daemon + tools.
+# Install into a Homebrew *framework* Python venv (see SETUP.md — needed for
+# CoreBluetooth/bleak permissions on macOS).
+bleak>=0.22        # BLE (Nordic UART) link to the board — required by push_pages.py
+Pillow>=10         # only for (re)generating the avatar via tools/gen_smao.py

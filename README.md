@@ -80,43 +80,22 @@ Page ③ is the same thing against an **enterprise GitHub** host and is shown on
 when configured (see below). It uses the daemon Mac's own `gh` auth — **no token
 is ever stored on the device**.
 
-## Setup
+## Quick start
 
-1. **Flash the firmware** (PlatformIO):
-   ```bash
-   pio run -e papercolor -t upload --upload-port /dev/cu.usbmodem*
-   ```
-   On boot the screen shows the avatar and advertises as `PaperColor-Todo`.
+```bash
+# 1. flash the firmware once (board then boots to the avatar)
+pio run -e papercolor -t upload --upload-port /dev/cu.usbmodem*
 
-2. **Prereqs on the Mac:**
-   - `gh` CLI installed and authenticated (`gh auth login`).
-   - A Homebrew **framework** Python with `bleak` (see the Bluetooth note).
+# 2. install the Mac daemon (makes a venv, generates + loads a launchd agent)
+PC_GH_USER=yourname ./tools/install-daemon.sh
 
-3. **Configure** (env vars read by `tools/push_pages.py`):
-   - `PC_GH_USER` — your public GitHub username (page ②).
-   - `PC_GH_RBX_HOST` + `PC_GH_RBX_USER` — set **both** to enable page ③ against
-     an enterprise GitHub host (e.g. your company's GHE). Leave unset to run with
-     just the avatar + public README.
+# 3. watch it connect + push your README
+tail -f ~/Library/Logs/papercolor.out.log
+```
 
-4. **Run the daemon** — directly, or as a macOS launchd agent (recommended; it
-   sidesteps the Bluetooth-permission issue below). Put the env vars in the
-   agent's `EnvironmentVariables`; keep them out of the repo.
-   ```bash
-   python3 tools/push_pages.py        # one BLE link; only run one instance
-   ```
-
-### macOS Bluetooth permission (the painful part)
-
-bleak (CoreBluetooth) **SIGABRTs** unless the Python running it has an
-`NSBluetoothAlwaysUsageDescription` in its Info.plist *and* the responsible app
-has Bluetooth permission. What actually worked:
-
-- **Conda Python aborts** (no usage-description). Use Homebrew framework Python;
-  add the key to its `Python.app/Contents/Info.plist`, then re-sign:
-  `codesign --force --sign - <…>/Python.app`.
-- Some terminals are the "responsible process" and can't surface the prompt →
-  abort. **Terminal.app / iTerm work**, or **run under launchd** (sidesteps it).
-  Grant Bluetooth in System Settings → Privacy & Security → Bluetooth if asked.
+Full walk-through (prereqs, the enterprise 3rd page, the one macOS Bluetooth
+permission gotcha, troubleshooting) is in **[SETUP.md](SETUP.md)**. Using AI to
+set it up? Point it at SETUP.md + [CLAUDE.md](CLAUDE.md).
 
 ## Wire protocol
 
@@ -138,13 +117,17 @@ page is visible. It acks `OK <PAGE>` on TX (`6E400003-…`). Service = NUS
 ## Repo layout
 
 ```
-src/main.cpp          firmware: page state machine, BLE, e-ink refresh,
-                      avatar drawPng, README markdown→paginated-text renderer
-src/smao_img.h        baked 6-color avatar PNG (PROGMEM) — generated
-platformio.ini        env "papercolor" (M5Unified/M5GFX/NimBLE from git)
-tools/push_pages.py   the one BLE daemon (README fetch/clean/push)
-tools/gen_smao.py     source image → 6-color avatar preview + src/smao_img.h
-tools/preview/        the approved avatar preview
+src/main.cpp            firmware: page state machine, BLE, e-ink refresh,
+                        avatar drawPng, README markdown→paginated-text renderer
+src/smao_img.h          baked 6-color avatar PNG (PROGMEM) — generated
+platformio.ini          env "papercolor" (M5Unified/M5GFX/NimBLE from git)
+tools/push_pages.py     the one BLE daemon (README fetch/clean/push)
+tools/gen_smao.py       source image → 6-color avatar preview + src/smao_img.h
+tools/install-daemon.sh one-command backend install (venv + launchd agent)
+tools/preview/          the approved avatar preview
+requirements.txt        Python deps (bleak; Pillow for the avatar tool)
+SETUP.md                full backend setup + troubleshooting
+CLAUDE.md / AGENTS.md   guidance for AI agents modifying/configuring this repo
 ```
 
 ## Status / caveats
